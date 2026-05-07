@@ -16,14 +16,14 @@ que retorna errores estandarizados.
 
 ## Tecnologías
 
-| Tecnología        | Versión  |
-|-------------------|----------|
-| Java              | 21       |
-| Spring Boot       | 3.2.5    |
-| Maven             | 3.9.x    |
-| H2 (en memoria)   | Runtime  |
-| Bean Validation   | Jakarta  |
-| Spring Data JPA   | incluido |
+| Tecnología      | Versión  |
+| --------------- | -------- |
+| Java            | 21       |
+| Spring Boot     | 3.2.5    |
+| Maven           | 3.9.x    |
+| H2 (en memoria) | Runtime  |
+| Bean Validation | Jakarta  |
+| Spring Data JPA | incluido |
 
 ---
 
@@ -135,12 +135,12 @@ La aplicación queda disponible en `http://localhost:8080`.
 
 ## Endpoints
 
-| Método   | URL                     | Descripción                          | Status OK |
-|----------|-------------------------|--------------------------------------|-----------|
-| `GET`    | `/api/productos`        | Lista productos activos              | 200       |
-| `GET`    | `/api/productos/{id}`   | Busca producto por id                | 200 / 404 |
-| `POST`   | `/api/productos`        | Crea un producto nuevo               | 201       |
-| `DELETE` | `/api/productos/{id}`   | Elimina un producto                  | 204 / 404 |
+| Método   | URL                   | Descripción             | Status OK |
+| -------- | --------------------- | ----------------------- | --------- |
+| `GET`    | `/api/productos`      | Lista productos activos | 200       |
+| `GET`    | `/api/productos/{id}` | Busca producto por id   | 200 / 404 |
+| `POST`   | `/api/productos`      | Crea un producto nuevo  | 201       |
+| `DELETE` | `/api/productos/{id}` | Elimina un producto     | 204 / 404 |
 
 ### Ejemplo — POST exitoso (Checkpoint 2)
 
@@ -203,20 +203,20 @@ Respuesta `400 Bad Request`:
 
 ## Principios SOLID aplicados
 
-| Principio | Clase(s)                                          | Evidencia                                                      |
-|-----------|---------------------------------------------------|----------------------------------------------------------------|
-| **SRP**   | `ProductoController`, `ProductoServiceImpl`, `ProductoFactory` | Cada clase tiene una única responsabilidad bien delimitada |
-| **DIP**   | `ProductoController` → `ProductoService` (interfaz) | El controlador nunca importa `ProductoServiceImpl` directamente |
+| Principio | Clase(s)                                                       | Evidencia                                                       |
+| --------- | -------------------------------------------------------------- | --------------------------------------------------------------- |
+| **SRP**   | `ProductoController`, `ProductoServiceImpl`, `ProductoFactory` | Cada clase tiene una única responsabilidad bien delimitada      |
+| **DIP**   | `ProductoController` → `ProductoService` (interfaz)            | El controlador nunca importa `ProductoServiceImpl` directamente |
 
 ---
 
 ## Patrones implementados
 
-| Patrón      | Implementación                                                          |
-|-------------|-------------------------------------------------------------------------|
-| **DAO**     | `ProductoRepository extends JpaRepository` — acceso a datos abstraído  |
-| **DTO**     | `ProductoRequestDTO` (entrada) / `ProductoResponseDTO` (salida)         |
-| **Factory** | `ProductoFactory` — conversión centralizada Entidad ↔ DTOs             |
+| Patrón      | Implementación                                                        |
+| ----------- | --------------------------------------------------------------------- |
+| **DAO**     | `ProductoRepository extends JpaRepository` — acceso a datos abstraído |
+| **DTO**     | `ProductoRequestDTO` (entrada) / `ProductoResponseDTO` (salida)       |
+| **Factory** | `ProductoFactory` — conversión centralizada Entidad ↔ DTOs            |
 
 ---
 
@@ -224,11 +224,11 @@ Respuesta `400 Bad Request`:
 
 `GlobalExceptionHandler` (`@RestControllerAdvice`) intercepta:
 
-| Handler                           | Excepción                          | HTTP |
-|-----------------------------------|------------------------------------|------|
-| `handleNotFound`                  | `RecursoNoEncontradoException`     | 404  |
-| `handleValidation`                | `MethodArgumentNotValidException`  | 400  |
-| `handleGeneral`                   | `Exception` (cualquier otra)       | 500  |
+| Handler            | Excepción                         | HTTP |
+| ------------------ | --------------------------------- | ---- |
+| `handleNotFound`   | `RecursoNoEncontradoException`    | 404  |
+| `handleValidation` | `MethodArgumentNotValidException` | 400  |
+| `handleGeneral`    | `Exception` (cualquier otra)      | 500  |
 
 Todas retornan un `ApiError` con: `status`, `error`, `mensaje`, `timestamp`, `path`.
 
@@ -236,32 +236,45 @@ Todas retornan un `ApiError` con: `status`, `error`, `mensaje`, `timestamp`, `pa
 
 ## Evidencia de checkpoints
 
-Las capturas se encuentran en la carpeta `/capturas/`:
+### Evidencia 1 — `mvn spring-boot:run` sin errores
 
-| Checkpoint | Archivo                          | Descripción                                          |
-|------------|----------------------------------|------------------------------------------------------|
-| 1          | `capturas/checkpoint1-compile.png`  | `mvn compile` sin errores                         |
-| 2          | `capturas/checkpoint2-post201.png`  | POST exitoso con body y respuesta 201             |
-| 3a         | `capturas/checkpoint3-get404.png`   | GET `/api/productos/999` → 404 con ApiError       |
-| 3b         | `capturas/checkpoint3-post400.png`  | POST vacío → 400 con mensajes de validación       |
+![Spring Boot inicia correctamente sin errores](capturas/checkpoint1-spring-run.png)
+
+---
+
+### Evidencia 2 — POST exitoso retornando el DTO de respuesta (201 Created)
+
+![POST /api/productos retorna 201 Created con el id generado](capturas/checkpoint2-post201.png)
+
+---
+
+### Evidencia 3 — Manejo de errores estandarizado con ApiError
+
+**GET `/api/productos/999` → 404 Not Found**
+
+![GET con id inexistente retorna 404 con cuerpo ApiError](capturas/checkpoint3-get404.png)
+
+**POST con body vacío → 400 Bad Request**
+
+![POST sin campos obligatorios retorna 400 con mensajes de validación](capturas/checkpoint3-post400.png)
 
 ---
 
 ## Decisiones técnicas
 
-| Decisión                    | Justificación                                                              |
-|-----------------------------|----------------------------------------------------------------------------|
-| H2 en memoria               | Simplifica el laboratorio: sin instalación de BD externa                  |
-| Inyección por constructor   | Permite inmutabilidad, facilita tests y es la práctica recomendada de Spring |
-| `toList()` en lugar de `collect(Collectors.toList())` | Java 16+, código más limpio    |
-| `@RestControllerAdvice`     | Combina `@ControllerAdvice` + `@ResponseBody` sin configuración extra      |
+| Decisión                                              | Justificación                                                                |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------- |
+| H2 en memoria                                         | Simplifica el laboratorio: sin instalación de BD externa                     |
+| Inyección por constructor                             | Permite inmutabilidad, facilita tests y es la práctica recomendada de Spring |
+| `toList()` en lugar de `collect(Collectors.toList())` | Java 16+, código más limpio                                                  |
+| `@RestControllerAdvice`                               | Combina `@ControllerAdvice` + `@ResponseBody` sin configuración extra        |
 
 ---
 
 ## Solución de problemas frecuentes
 
-| Síntoma                              | Causa probable                    | Solución                              |
-|--------------------------------------|-----------------------------------|---------------------------------------|
-| Puerto 8080 ocupado                  | Otro proceso usando el puerto     | `server.port=8081` en properties      |
-| `mvn` no reconocido                  | Maven no está en el PATH          | Agregar `M2_HOME/bin` al PATH         |
-| H2 Console no abre                   | `spring.h2.console.enabled=false` | Verificar el properties               |
+| Síntoma             | Causa probable                    | Solución                         |
+| ------------------- | --------------------------------- | -------------------------------- |
+| Puerto 8080 ocupado | Otro proceso usando el puerto     | `server.port=8081` en properties |
+| `mvn` no reconocido | Maven no está en el PATH          | Agregar `M2_HOME/bin` al PATH    |
+| H2 Console no abre  | `spring.h2.console.enabled=false` | Verificar el properties          |
